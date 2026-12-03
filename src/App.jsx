@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import Confetti from './Confetti';
 import Settings from './Settings';
+import {hasUpdate,hardReload} from './update';
 import {load,save,demo,empty,daysLeft,active,remaining,isSchoolDay,uid,ymd} from './store';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const flakes=Array.from({length:45},(_,i)=>({l:(i*37)%100,d:8+(i*7)%10,s:(i*3)%9,z:3+(i%5)*2}));
@@ -28,14 +29,16 @@ function Snow(){
 
 export default function App(){
   const [s,setS]=useState(load),[view,setView]=useState('main'),[phase,setPhase]=useState('idle');
-  const [name,setName]=useState(''),[res,setRes]=useState(null),[fire,setFire]=useState(0),lock=useRef(false);
+  const [upd,setUpd]=useState(false),[name,setName]=useState(''),[res,setRes]=useState(null),[fire,setFire]=useState(0),lock=useRef(false);
   useEffect(()=>{save(s)},[s]);
+  useEffect(()=>{const c=()=>hasUpdate().then(v=>v&&setUpd(true));c();const t=setInterval(c,10*60*1000);return()=>clearInterval(t)},[]);
+  const gifts=s.gifts.filter(g=>g.name.trim());
   const left=remaining(s),dl=s.init?daysLeft(s):0,today=ymd();
   const done=s.init&&active(s).some(h=>h.date===today);
-  const why=!s.students.length?'학생 명단을 등록해 주세요':!s.gifts.length?'선물을 등록해 주세요':!left.length?'모든 학생이 추첨되었어요 🎉':!isSchoolDay(s)?'오늘은 쉬는 날이에요':done?'오늘의 추첨은 이미 끝났어요':'';
+  const why=!s.students.length?'학생 명단을 등록해 주세요':!gifts.length?'선물을 등록해 주세요':!left.length?'모든 학생이 추첨되었어요 🎉':!isSchoolDay(s)?'오늘은 쉬는 날이에요':done?'오늘의 추첨은 이미 끝났어요':'';
   const draw=async()=>{
     if(lock.current||why)return;lock.current=true;
-    const w=left[Math.random()*left.length|0],g=s.gifts[Math.random()*s.gifts.length|0];
+    const w=left[Math.random()*left.length|0],g=gifts[Math.random()*gifts.length|0];
     setPhase('shake');await wait(1400);setPhase('spin');
     for(let n=0;n<26;n++){setName(left[Math.random()*left.length|0].name);await wait(60+n*n*.35)}
     setName(w.name);setPhase('pick');await wait(1100);setPhase('open');await wait(1300);
@@ -59,6 +62,7 @@ export default function App(){
   return <div className={`stage ${s.bg?'custom':''}`} style={s.bg?{'--bg':`url(${s.bg})`}:undefined}>
     <Scene/><Snow/><Lights/>
     <div className={`dim ${busy?'on':''}`}/>
+    {upd&&!busy&&<button className="update" onClick={hardReload}>✨ 새 버전이 나왔어요 · 눌러서 새로고침</button>}
     <header className="panel top">
       <div className="ttl"><span className="cls">{s.className}</span><h1>{s.title}</h1></div>
       <div className="meta">
