@@ -4,6 +4,27 @@ import Settings from './Settings';
 import {load,save,demo,empty,daysLeft,active,remaining,isSchoolDay,uid,ymd} from './store';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const flakes=Array.from({length:45},(_,i)=>({l:(i*37)%100,d:8+(i*7)%10,s:(i*3)%9,z:3+(i%5)*2}));
+// 전구 줄: 세 번 늘어지는 전선(Q 곡선) 위에 전구를 정확히 매단다
+const BULBS=24,SWAGS=3;
+const bulbs=Array.from({length:BULBS},(_,i)=>{const x=(i+.5)/BULBS,t=(x*SWAGS)%1;return {x:x*100,y:2+88*t*(1-t),c:i%4,d:(i*.37)%1.6}});
+const wire='M0 2'+Array.from({length:SWAGS},(_,k)=>` Q${k*100+50} 46 ${k*100+100} 2`).join('');
+
+function Lights(){
+  return <div className="lights" aria-hidden="true">
+    <svg viewBox="0 0 300 34" preserveAspectRatio="none"><path d={wire}/></svg>
+    {bulbs.map((b,i)=><i key={i} className={`bulb c${b.c}`} style={{left:b.x+'%',top:b.y+'px',animationDelay:b.d+'s'}}/>)}
+  </div>;
+}
+function Scene(){
+  return <div className="scene" aria-hidden="true">
+    <i className="moon"/>
+    <i className="tree t1"/><i className="tree t2"/><i className="tree t3"/><i className="tree t4"/><i className="tree t5"/>
+    <i className="hill h1"/><i className="hill h2"/>
+  </div>;
+}
+function Snow(){
+  return <div className="snow" aria-hidden="true">{flakes.map((f,i)=><i key={i} style={{left:f.l+'%',width:f.z,height:f.z,animationDuration:f.d+'s',animationDelay:-f.s+'s'}}/>)}</div>;
+}
 
 export default function App(){
   const [s,setS]=useState(load),[view,setView]=useState('main'),[phase,setPhase]=useState('idle');
@@ -24,18 +45,27 @@ export default function App(){
   };
   const close=()=>{setPhase('idle');setRes(null);setName('');lock.current=false};
   const busy=phase!=='idle'&&phase!=='reveal';
-  if(!s.init)return <div className="stage"><div className="panel welcome"><h1>🎄 우리 반 어드벤트</h1><p>매일 한 명의 주인공에게 선물이 도착해요.</p>
-    <button className="btn" onClick={()=>setS(demo())}>데모 데이터로 시작 (학생 27명)</button>
-    <button className="btn ghost" onClick={()=>setS(empty())}>빈 학급으로 시작</button></div></div>;
-  if(view==='settings')return <div className="stage"><Settings s={s} setS={setS} back={()=>setView('main')}/></div>;
+  if(!s.init)return <div className="stage"><Scene/><Snow/><Lights/>
+    <div className="panel welcome">
+      <div className="wtree">🎄</div>
+      <h1>우리 반 어드벤트</h1>
+      <p>매일 한 명의 주인공에게<br/>작은 선물이 도착해요 ✨</p>
+      <button className="btn" onClick={()=>setS(demo())}>데모 데이터로 시작 (학생 27명)</button>
+      <button className="btn ghost" onClick={()=>setS(empty())}>빈 학급으로 시작</button>
+    </div></div>;
+  if(view==='settings')return <div className="stage"><Scene/><Lights/><Settings s={s} setS={setS} back={()=>setView('main')}/></div>;
   const hist=active(s).slice().reverse();
-  return <div className="stage" style={s.bg?{'--bg':`url(${s.bg})`}:undefined}>
-    <div className="snow">{flakes.map((f,i)=><i key={i} style={{left:f.l+'%',width:f.z,height:f.z,animationDuration:f.d+'s',animationDelay:-f.s+'s'}}/>)}</div>
+  const pct=s.students.length?active(s).length/s.students.length*100:0;
+  return <div className={`stage ${s.bg?'custom':''}`} style={s.bg?{'--bg':`url(${s.bg})`}:undefined}>
+    <Scene/><Snow/><Lights/>
     <div className={`dim ${busy?'on':''}`}/>
     <header className="panel top">
-      <div><div className="cls">{s.className}</div><h1>{s.title}</h1></div>
-      <div className="meta"><span>목표일 {s.target}</span><b className="days">{dl}<small>일 남음</small></b></div>
-      {!busy&&<button className="gear" onClick={()=>setView('settings')}>⚙ 선생님 설정</button>}
+      <div className="ttl"><span className="cls">{s.className}</span><h1>{s.title}</h1></div>
+      <div className="meta">
+        <div className="days"><small>크리스마스까지</small><b>{dl}</b><small>일 남았어요</small></div>
+        <span className="tgt">🎯 {s.target.replace(/-/g,'.')}</span>
+      </div>
+      {!busy&&<button className="gear" onClick={()=>setView('settings')} title="선생님 설정">⚙ 설정</button>}
     </header>
     {s.students.length>dl&&<div className="warn">⚠ 남은 학교 영업일({dl}일)이 학생 수({s.students.length}명)보다 적어요</div>}
     <main className="center">
@@ -43,18 +73,20 @@ export default function App(){
         {Array.from({length:14},(_,i)=><b key={i} className="sp" style={{'--a':`${i*360/14}deg`,'--d':`${i*.07}s`}}/>)}
         <div className="glow"/><div className="lid"><i/></div><div className="body"><i/></div>
       </div>
-      <div className="slot">{(phase==='spin'||phase==='pick'||phase==='open')?<span className={phase==='pick'?'locked':''}>{name}</span>:<span className="hint">남은 학생 {left.length}명</span>}</div>
-      <button className="btn big" disabled={!!why||phase!=='idle'} onClick={draw}>{phase==='idle'?'🎁 오늘의 추첨':'추첨 중…'}</button>
+      <div className="slot">{(phase==='spin'||phase==='pick'||phase==='open')?<span className={phase==='pick'?'locked':''}>{name}</span>:<span className="hint">선물을 기다리는 친구 <b>{left.length}</b>명</span>}</div>
+      <button className="btn big" disabled={!!why||phase!=='idle'} onClick={draw}>{phase==='idle'?'🎁 오늘의 추첨':'두근두근…'}</button>
       <div className="why">{why||'버튼을 눌러 오늘의 주인공을 만나보세요'}</div>
     </main>
     <footer className="panel bottom">
-      <div className="prog"><span>추첨 완료 {active(s).length} / {s.students.length}명</span><div className="bar"><div style={{width:(s.students.length?active(s).length/s.students.length*100:0)+'%'}}/></div></div>
-      <div className="chips">{hist.length?hist.map(h=><span key={h.id} className="chip">{h.giftEmoji} <b>{h.studentName}</b> <small>{h.date.slice(5)}</small></span>):<em>아직 기록이 없어요</em>}</div>
+      <div className="prog"><span>🎅 <b>{active(s).length}</b> / {s.students.length}명 받았어요</span><div className="bar"><div style={{width:pct+'%'}}/></div></div>
+      <div className="chips">{hist.length?hist.map(h=><span key={h.id} className="chip">{h.giftEmoji} <b>{h.studentName}</b> <small>{h.date.slice(5).replace('-','/')}</small></span>):<em>아직 선물을 받은 친구가 없어요</em>}</div>
     </footer>
     {phase==='open'&&<div className="flash"/>}
-    {phase==='reveal'&&res&&<div className="reveal"><div className="star">오늘의 주인공!</div><div className="wname">{res.studentName}</div>
+    {phase==='reveal'&&res&&<div className="reveal"><Snow/>
+      <div className="star"><span>오늘의 주인공!</span></div>
+      <div className="wname">{res.studentName}</div>
       <div className="gcard"><div className="gem">{res.giftEmoji}</div><div className="gname">{res.giftName}</div>{res.giftDesc&&<div className="gdesc">{res.giftDesc}</div>}</div>
-      <button className="btn" onClick={close}>확인</button></div>}
+      <button className="btn" onClick={close}>메리 크리스마스! 🎄</button></div>}
     <Confetti fire={fire}/>
   </div>;
 }

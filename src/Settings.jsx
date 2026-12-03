@@ -20,7 +20,7 @@ export default function Settings({s,setS,back}){
         <div className="tags">{s.holidays.map(h=><span key={h} className="chip">{h} <a onClick={()=>up({holidays:s.holidays.filter(x=>x!==h)})}>✕</a></span>)}</div>
         <label>배경 이미지<input type="file" accept="image/*" onChange={pickBg}/></label>
         {s.bg&&<button className="btn sm ghost" onClick={()=>up({bg:''})}>배경 이미지 제거</button>}
-        <p className="note">또는 <code>public/bg.jpg</code> 파일을 교체하세요. 남은 영업일 {dl}일 / 학생 {s.students.length}명{s.students.length>dl&&' ⚠ 영업일이 부족해요'}</p></section>
+        <p className="note">남은 영업일 {dl}일 / 학생 {s.students.length}명{s.students.length>dl&&' ⚠ 영업일이 부족해요'}</p></section>
       <section><label>학생 추가 (줄바꿈으로 여러 명)<textarea rows="4" value={bulk} onChange={e=>setBulk(e.target.value)}/></label><button className="btn sm" onClick={addStudents}>학생 추가</button>
         <div className="list">{s.students.map(st=><div key={st.id} className="item"><span>{doneIds.has(st.id)?'✅':'⬜'}</span><input value={st.name} onChange={e=>up({students:s.students.map(x=>x.id===st.id?{...x,name:e.target.value}:x)})}/><a onClick={()=>ask(`${st.name} 학생을 삭제할까요?`,()=>up({students:s.students.filter(x=>x.id!==st.id)}))}>삭제</a></div>)}</div>
         <p className="note">남은 학생 {remaining(s).length}명</p></section></div>}
