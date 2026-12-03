@@ -27,3 +27,9 @@ export function cleanUrl(){
   const u=new URL(location.href);
   if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(null,'',u.pathname+u.search+u.hash)}
 }
+
+// 모든 데이터 지우고 강력 새로고침
+export function resetAndReload(){
+  try{localStorage.removeItem('class-advent-v1')}catch{}
+  hardReload();
+}

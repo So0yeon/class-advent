@@ -202,3 +202,23 @@ code{background:#0005;padding:1px 6px;border-radius:6px}
 .settings .cols>section{min-width:0}
 .item input[type=checkbox]{flex:0 0 auto}
 label,.sub,.pg,.chk{font-weight:400}
+/* 제목: 굵은 케듀체 */
+.top h1,.welcome h1{font-family:var(--body);font-weight:700;letter-spacing:-.01em}
+/* 목표일 크게 */
+.tgt{display:flex;align-items:baseline;gap:.45em;color:var(--cream);font-weight:400}
+.tgt small{font-size:clamp(11px,.95vw,15px);color:var(--pine-d);background:var(--gold);padding:.15em .6em;border-radius:99px;font-weight:700;align-self:center}
+.tgt b{font-family:var(--hand);font-weight:400;font-size:clamp(20px,2.1vw,34px);line-height:1;color:var(--cream);text-shadow:0 2px 0 #06231a}
+.tgt span{font-size:clamp(13px,1.2vw,20px);color:var(--gold-l)}
+.meta{gap:10px}
+/* 선물 횟수 */
+.settings .cols.giftcols{grid-template-columns:1.5fr 1fr}
+.cnt{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 58px}
+.cnt input{width:58px;text-align:center;padding:6px 4px!important}
+.cnt small{font-size:11px;color:var(--gold-l);white-space:nowrap}
+.cnt input::-webkit-inner-spin-button{opacity:1}
+.note b{color:#fff}.note .bad{color:#ff9aa8}
+@media(max-width:800px){.settings .cols.giftcols{grid-template-columns:1fr}}
+.inl.dl{align-items:center}.inl.dl input{flex:1;min-width:0}.dlx{white-space:nowrap;color:var(--cream);font-size:14px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#00000040;max-width:420px}
+.seg button{flex:1;border:0;border-radius:10px;padding:8px;font:inherit;font-size:14px;cursor:pointer;background:transparent;color:var(--cream)}
+.seg button.on{background:var(--gold);color:var(--pine-d);font-weight:700}

@@ -2,7 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import Confetti from './Confetti';
 import Settings from './Settings';
 import {hasUpdate,hardReload} from './update';
-import {load,save,demo,empty,daysLeft,active,remaining,isSchoolDay,uid,ymd} from './store';
+import {load,save,demo,empty,daysLeft,active,remaining,isSchoolDay,uid,ymd,availableGifts,calendarLeft} from './store';
+const WD=['일','월','화','수','목','금','토'];
+const prettyDate=t=>{const d=new Date(t+'T00:00:00');return isNaN(d)?{md:t,wd:''}:{md:`${d.getMonth()+1}월 ${d.getDate()}일`,wd:WD[d.getDay()]+'요일'}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const flakes=Array.from({length:45},(_,i)=>({l:(i*37)%100,d:8+(i*7)%10,s:(i*3)%9,z:3+(i%5)*2}));
 // 전구 줄: 세 번 늘어지는 전선(Q 곡선) 위에 전구를 정확히 매단다
@@ -32,17 +34,17 @@ export default function App(){
   const [upd,setUpd]=useState(false),[name,setName]=useState(''),[res,setRes]=useState(null),[fire,setFire]=useState(0),lock=useRef(false);
   useEffect(()=>{save(s)},[s]);
   useEffect(()=>{const c=()=>hasUpdate().then(v=>v&&setUpd(true));c();const t=setInterval(c,10*60*1000);return()=>clearInterval(t)},[]);
-  const gifts=s.gifts.filter(g=>g.name.trim());
+  const gifts=s.init?availableGifts(s):[];
   const left=remaining(s),dl=s.init?daysLeft(s):0,today=ymd();
   const done=s.init&&active(s).some(h=>h.date===today);
-  const why=!s.students.length?'학생 명단을 등록해 주세요':!gifts.length?'선물을 등록해 주세요':!left.length?'모든 학생이 추첨되었어요 🎉':!isSchoolDay(s)?'오늘은 쉬는 날이에요':done?'오늘의 추첨은 이미 끝났어요':'';
+  const why=!s.students.length?'학생 명단을 등록해 주세요':!s.gifts.some(g=>g.name.trim())?'선물을 등록해 주세요':!gifts.length?'남은 선물이 없어요 · 설정에서 선물 횟수를 늘려 주세요':!left.length?'모든 학생이 추첨되었어요 🎉':!isSchoolDay(s)?'오늘은 쉬는 날이에요':done?'오늘의 추첨은 이미 끝났어요':'';
   const draw=async()=>{
     if(lock.current||why)return;lock.current=true;
     const w=left[Math.random()*left.length|0],g=gifts[Math.random()*gifts.length|0];
     setPhase('shake');await wait(1400);setPhase('spin');
     for(let n=0;n<26;n++){setName(left[Math.random()*left.length|0].name);await wait(60+n*n*.35)}
     setName(w.name);setPhase('pick');await wait(1100);setPhase('open');await wait(1300);
-    const rec={id:uid(),date:today,studentId:w.id,studentName:w.name,giftName:g.name,giftEmoji:g.emoji||'🎁',giftDesc:g.desc||''};
+    const rec={id:uid(),date:today,studentId:w.id,studentName:w.name,giftId:g.id,giftName:g.name,giftEmoji:g.emoji||'🎁',giftDesc:g.desc||''};
     setS(p=>({...p,history:[...p.history,rec]}));setRes(rec);setPhase('reveal');
     setFire(f=>f+1);setTimeout(()=>setFire(f=>f+1),700);
   };
@@ -53,7 +55,7 @@ export default function App(){
       <div className="wtree">🎄</div>
       <h1>우리 반 어드벤트</h1>
       <p>매일 한 명의 주인공에게<br/>작은 선물이 도착해요 ✨</p>
-      <button className="btn" onClick={()=>setS(demo())}>데모 데이터로 시작 (학생 27명)</button>
+      <button className="btn" onClick={()=>setS(demo())}>기본 설정으로 시작 (1번~24번)</button>
       <button className="btn ghost" onClick={()=>setS(empty())}>빈 학급으로 시작</button>
     </div></div>;
   if(view==='settings')return <div className="stage"><Scene/><Lights/><Settings s={s} setS={setS} back={()=>setView('main')}/></div>;
@@ -66,8 +68,8 @@ export default function App(){
     <header className="panel top">
       <div className="ttl"><span className="cls">{s.className}</span><h1>{s.title}</h1></div>
       <div className="meta">
-        <div className="days"><small>크리스마스까지</small><b>{dl}</b><small>일 남았어요</small></div>
-        <span className="tgt">🎯 {s.target.replace(/-/g,'.')}</span>
+        <div className="days">{s.dLabel?.trim()&&<small>{s.dLabel.trim()}까지</small>}<b>{s.countMode==='calendar'?calendarLeft(s):dl}</b><small>일 남았어요</small></div>
+        {(()=>{const p=prettyDate(s.target);return <div className="tgt"><small>목표일</small><b>{p.md}</b>{p.wd&&<span>{p.wd}</span>}</div>})()}
       </div>
       {!busy&&<button className="gear" onClick={()=>setView('settings')} title="선생님 설정">⚙ 설정</button>}
     </header>
